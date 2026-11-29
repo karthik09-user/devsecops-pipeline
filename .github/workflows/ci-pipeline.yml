@@ -56,10 +56,8 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
-          
+
       - name: Checkov Terraform Security Scan
         uses: bridgecrewio/checkov-action@v3
         with:
-          directory: terraform
-          framework: terraform
-          soft_fail: false
+          args: -d terraform --framework terraform
