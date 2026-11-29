@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -29,3 +31,8 @@ jobs:
           sleep 2
           curl -fsS http://localhost:3000/health
           kill $SERVER_PID || true
+
+      - name: SonarQube Source Code Scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
