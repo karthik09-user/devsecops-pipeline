@@ -57,6 +57,7 @@ resource "aws_security_group" "devsecops_sg" {
     protocol    = "tcp"
     cidr_blocks = [var.allowed_ssh_cidr]
   }
+
   #checkov:skip=CKV_AWS_260:Public HTTP port 80 required for Nginx reverse proxy
   ingress {
     description = "HTTP access for Nginx reverse proxy"
@@ -66,6 +67,7 @@ resource "aws_security_group" "devsecops_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  #checkov:skip=CKV_AWS_382:Outbound internet access required for OS updates, package installs, and registry pulls
   egress {
     description = "Allow outbound traffic for updates, registry pulls, and health checks"
     from_port   = 0
@@ -80,10 +82,39 @@ resource "aws_security_group" "devsecops_sg" {
   }
 }
 
+resource "aws_iam_role" "ec2_role" {
+  name = "devsecops-bluegreen-ec2-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name    = "devsecops-bluegreen-ec2-role"
+    Project = "secure-devsecops-pipeline"
+  }
+}
+
+resource "aws_iam_instance_profile" "ec2_profile" {
+  name = "devsecops-bluegreen-ec2-profile"
+  role = aws_iam_role.ec2_role.name
+}
+
 resource "aws_instance" "app_host" {
   ami                    = data.aws_ami.ubuntu_2404.id
   instance_type          = var.instance_type
+  ebs_optimized          = true
   monitoring             = true
+  iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
   vpc_security_group_ids = [aws_security_group.devsecops_sg.id]
 
   root_block_device {
@@ -99,4 +130,9 @@ resource "aws_instance" "app_host" {
     Name    = "devsecops-bluegreen-ec2"
     Project = "secure-devsecops-pipeline"
   }
+}
+
+output "ec2_public_ip" {
+  description = "Public IP address of the EC2 instance"
+  value       = aws_instance.app_host.public_ip
 }
