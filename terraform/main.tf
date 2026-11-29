@@ -83,7 +83,12 @@ resource "aws_security_group" "devsecops_sg" {
 resource "aws_instance" "app_host" {
   ami                    = data.aws_ami.ubuntu_2404.id
   instance_type          = var.instance_type
+  monitoring             = true
   vpc_security_group_ids = [aws_security_group.devsecops_sg.id]
+
+  root_block_device {
+    encrypted = true
+  }
 
   metadata_options {
     http_endpoint = "enabled"
@@ -94,9 +99,4 @@ resource "aws_instance" "app_host" {
     Name    = "devsecops-bluegreen-ec2"
     Project = "secure-devsecops-pipeline"
   }
-}
-
-output "ec2_public_ip" {
-  description = "Public IP address of the EC2 instance"
-  value       = aws_instance.app_host.public_ip
 }
