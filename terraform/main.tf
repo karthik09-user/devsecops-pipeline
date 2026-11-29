@@ -57,7 +57,7 @@ resource "aws_security_group" "devsecops_sg" {
     protocol    = "tcp"
     cidr_blocks = [var.allowed_ssh_cidr]
   }
-
+  #checkov:skip=CKV_AWS_260:Public HTTP port 80 required for Nginx reverse proxy
   ingress {
     description = "HTTP access for Nginx reverse proxy"
     from_port   = 80
