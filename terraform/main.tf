@@ -75,7 +75,8 @@ resource "aws_instance" "app_host" {
   monitoring             = true
   iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
   vpc_security_group_ids = [var.security_group_id]
-
+  key_name = "ec2pair"
+  
   root_block_device {
     encrypted = true
   }
