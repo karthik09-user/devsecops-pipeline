@@ -31,55 +31,14 @@ variable "allowed_ssh_cidr" {
   default     = "127.0.0.1/32"
 }
 
-data "aws_ami" "ubuntu_2404" {
-  most_recent = true
-  owners      = ["099720109477"] # Canonical
-
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
+variable "ami_id" {
+  description = "Ubuntu 24.04 AMI ID"
+  type        = string
 }
 
-resource "aws_security_group" "devsecops_sg" {
-  name        = "devsecops-bluegreen-sg"
-  description = "Security group for DevSecOps Blue-Green EC2 host"
-
-  ingress {
-    description = "SSH access from restricted CIDR"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  #checkov:skip=CKV_AWS_260:Public HTTP port 80 required for Nginx reverse proxy
-  ingress {
-    description = "HTTP access for Nginx reverse proxy"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  #checkov:skip=CKV_AWS_382:Outbound internet access required for OS updates, package installs, and registry pulls
-  egress {
-    description = "Allow outbound traffic for updates, registry pulls, and health checks"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name    = "devsecops-bluegreen-sg"
-    Project = "secure-devsecops-pipeline"
-  }
+variable "security_group_id" {
+  description = "Existing EC2 Security Group ID in target region"
+  type        = string
 }
 
 resource "aws_iam_role" "ec2_role" {
@@ -110,12 +69,12 @@ resource "aws_iam_instance_profile" "ec2_profile" {
 }
 
 resource "aws_instance" "app_host" {
-  ami                    = data.aws_ami.ubuntu_2404.id
+  ami                    = var.ami_id
   instance_type          = var.instance_type
   ebs_optimized          = true
   monitoring             = true
   iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
-  vpc_security_group_ids = [aws_security_group.devsecops_sg.id]
+  vpc_security_group_ids = [var.security_group_id]
 
   root_block_device {
     encrypted = true
